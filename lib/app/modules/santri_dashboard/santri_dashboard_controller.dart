@@ -15,6 +15,7 @@ import '../../data/services/auth_service.dart';
 import '../../data/services/firestore_service.dart';
 import '../../data/services/ibadah_tracking_service.dart';
 import '../../data/services/rotation_service.dart';
+import '../../data/services/home_widget_service.dart';
 import '../../core/interfaces/ibadah_controller_interface.dart';
 
 class SantriDashboardController extends GetxController
@@ -165,6 +166,10 @@ class SantriDashboardController extends GetxController
     }
     _loadUser();
     todayDate.value = AppDateUtils.formatDate(DateTime.now());
+
+    ever(reportStatus, (_) => _syncHomeWidget());
+    ever(areaTugas, (_) => _syncHomeWidget());
+    ever(streak, (_) => _syncHomeWidget());
   }
 
   @override
@@ -326,5 +331,37 @@ class SantriDashboardController extends GetxController
     } else if (count >= 40) {
       pushupMotivation.value = 'Bagus! Jaga konsistensinya.';
     }
+  }
+
+  void _syncHomeWidget() {
+    String statusText;
+    switch (reportStatus.value) {
+      case 'verified':
+        statusText = 'Terverifikasi ✅';
+        break;
+      case 'pending':
+        statusText = 'Menunggu Validasi ⏳';
+        break;
+      case 'rejected':
+        statusText = 'Ditolak ❌';
+        break;
+      case 'draft':
+        statusText = 'Draft 📝';
+        break;
+      default:
+        statusText = 'Belum Dikerjakan ⚠️';
+    }
+
+    final task = areaTugas.value.isNotEmpty
+        ? areaTugas.value
+        : (kelompokIdStr.value != '-'
+            ? 'Piket Kelompok ${kelompokIdStr.value}'
+            : 'Tugas Piket');
+
+    HomeWidgetService.instance.updatePiketWidget(
+      taskName: task,
+      status: statusText,
+      streak: streak.value,
+    );
   }
 }
